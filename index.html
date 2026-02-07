@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Eliph Graphics University Tutorial</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    h1, h2, h3 {
+      margin-top: 0;
+    }
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+      font-size: 15px;
+    }
+    button.secondary {
+      background: #16a34a;
+    }
+    button.danger {
+      background: #dc2626;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    .hidden {
+      display: none;
+    }
+    .timer {
+      color: red;
+      font-weight: bold;
+      font-size: 18px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- HOME -->
+  <div id="home" class="card">
+    <h1>Eliph Graphics University Tutorial</h1>
+    <p>Professional Examination & Learning Portal</p>
+    <input id="username" placeholder="Enter your full name">
+    <button onclick="selectRole('student')">Student</button>
+    <button class="secondary" onclick="selectRole('admin')">Admin</button>
+  </div>
+
+  <!-- ADMIN LOGIN -->
+  <div id="adminLogin" class="card hidden">
+    <h2>Admin Login</h2>
+    <input id="adminPass" type="password" placeholder="Admin password">
+    <button onclick="adminLogin()">Login</button>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <div id="adminPanel" class="hidden">
+    <div class="card">
+      <h2>Admin Dashboard</h2>
+      <p id="adminWelcome"></p>
+
+      <h3>Create Question</h3>
+      <input id="qText" placeholder="Question text">
+      <input id="opt1" placeholder="Option A">
+      <input id="opt2" placeholder="Option B">
+      <input id="opt3" placeholder="Option C">
+      <input id="opt4" placeholder="Option D">
+      <input id="answer" placeholder="Correct Answer (exact text)">
+      <button onclick="addQuestion()">Add Question</button>
+    </div>
+
+    <div class="card">
+      <h3>Exam Results</h3>
+      <div id="resultsList"></div>
+    </div>
+  </div>
+
+  <!-- STUDENT EXAM -->
+  <div id="examPanel" class="hidden">
+    <div class="card">
+      <h2>Student Examination Portal</h2>
+      <p id="studentName"></p>
+      <p class="timer" id="timer"></p>
+      <button onclick="startExam()">Start Exam</button>
+    </div>
+    <div id="questionsArea"></div>
+    <button class="danger hidden" id="submitBtn" onclick="submitExam()">Submit Exam</button>
+  </div>
+
+</div>
+
+<script>
+  const ADMIN_PASSWORD = "ELIPH_ADMIN_2026";
+  let role = "";
+  let user = "";
+  let questions = [];
+  let answers = {};
+  let results = [];
+  let duration = 300;
+  let timerInterval;
+
+  function selectRole(r) {
+    user = document.getElementById("username").value;
+    if (!user) return alert("Enter your name");
+    role = r;
+    document.getElementById("home").classList.add("hidden");
+
+    if (r === "admin") {
+      document.getElementById("adminLogin").classList.remove("hidden");
+    } else {
+      document.getElementById("examPanel").classList.remove("hidden");
+      document.getElementById("studentName").innerText = "Candidate: " + user;
+    }
+  }
+
+  function adminLogin() {
+    const pass = document.getElementById("adminPass").value;
+    if (pass !== ADMIN_PASSWORD) return alert("Wrong password");
+    document.getElementById("adminLogin").classList.add("hidden");
+    document.getElementById("adminPanel").classList.remove("hidden");
+    document.getElementById("adminWelcome").innerText = "Welcome, " + user;
+  }
+
+  function addQuestion() {
+    const q = {
+      text: qText.value,
+      options: [opt1.value, opt2.value, opt3.value, opt4.value],
+      answer: answer.value
+    };
+    if (!q.text || !q.answer) return alert("Fill all fields");
+    questions.push(q);
+    alert("Question added successfully");
+    qText.value = opt1.value = opt2.value = opt3.value = opt4.value = answer.value = "";
+  }
+
+  function startExam() {
+    if (questions.length === 0) return alert("No exam available");
+    document.getElementById("submitBtn").classList.remove("hidden");
+    renderQuestions();
+    startTimer();
+  }
+
+  function renderQuestions() {
+    const area = document.getElementById("questionsArea");
+    area.innerHTML = "";
+    questions.forEach((q, i) => {
+      let html = `<div class="card"><p><b>${i+1}. ${q.text}</b></p>`;
+      q.options.forEach(opt => {
+        html += `<label><input type="radio" name="q${i}" onchange="answers[${i}]='${opt}'"> ${opt}</label>`;
+      });
+      html += `</div>`;
+      area.innerHTML += html;
+    });
+  }
+
+  function startTimer() {
+    let time = duration;
+    timerInterval = setInterval(() => {
+      let min = Math.floor(time / 60);
+      let sec = time % 60;
+      document.getElementById("timer").innerText = `Time Left: ${min}:${sec.toString().padStart(2,'0')}`;
+      time--;
+      if (time < 0) submitExam();
+    }, 1000);
+  }
+
+  function submitExam() {
+    clearInterval(timerInterval);
+    let score = 0;
+    questions.forEach((q, i) => {
+      if (answers[i] === q.answer) score++;
+    });
+    results.push({
+      name: user,
+      score: score,
+      total: questions.length,
+      date: new Date().toLocaleString()
+    });
+    alert(`Exam Submitted\nScore: ${score}/${questions.length}`);
+    displayResults();
+  }
+
+  function displayResults() {
+    const list = document.getElementById("resultsList");
+    list.innerHTML = "";
+    results.forEach(r => {
+      list.innerHTML += `<p><b>${r.name}</b> - ${r.score}/${r.total} <br><small>${r.date}</small></p>`;
+    });
+  }
+</script>
+
+</body>
+</html>
